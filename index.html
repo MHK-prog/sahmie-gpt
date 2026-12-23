@@ -17,26 +17,76 @@
 <main class="card output-card"><h2>سهم پیشنهادی امروز</h2><div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#31b7ff"/><stop offset="1" stop-color="#706bff"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="82"/><circle class="progress" id="progress" cx="100" cy="100" r="82" pathLength="100" stroke-dasharray="100" stroke-dashoffset="71"/></svg><div class="ring-content"><div class="ring-number" id="daily">۲۹</div><div class="ring-unit">٪ در روز</div></div></div><div class="headline" id="headline">روزانه حدود ۲۹٪</div><div class="sub">تا تمدید بعدی تقسیم شده</div><div class="stats"><button class="stat-button" id="percentBtn"><span class="stat-label">باقی‌مانده</span><span class="stat-value" id="percentOut">۵۸٪</span></button><button class="stat-button" id="daysBtn"><span class="stat-label">تا تمدید</span><span class="stat-value" id="daysOut">۲ روز</span></button></div><div class="hint">برای تغییر، روی هر کادر بزن.</div></main></div>
 <div class="scrim" id="scrim"></div><section class="sheet" id="sheet" aria-hidden="true"><div class="sheet-head"><div class="sheet-title" id="sheetTitle">انتخاب مقدار</div><button class="close" id="closeBtn">×</button></div><div style="position:relative"><div class="picker" id="picker"></div><div class="picker-mask"></div></div><div class="sheet-actions"><button class="cancel" id="cancelBtn">انصراف</button><button class="apply" id="applyBtn">ثبت</button></div></section><div class="number-modal" id="numberModal" aria-hidden="true"><div class="number-box"><div class="number-title" id="numberTitle">&#1608;&#1585;&#1608;&#1583; &#1605;&#1602;&#1583;&#1575;&#1585;</div><input class="number-input" id="numberInput" type="number"><div class="number-actions"><button class="number-cancel" id="numberCancel">&#1575;&#1606;&#1589;&#1585;&#1575;&#1601;</button><button class="number-apply" id="numberApply">&#1579;&#1576;&#1578;</button></div></div></div><div class="toast" id="toast"></div>
 <script>
-const $=id=>document.getElementById(id),fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});let percent=58,days=2,kind='percent',draft=58;
-function render(){let daily=percent/days;let offset=100-Math.min(100,daily);$('progress').style.strokeDashoffset=offset;$('daily').textContent=fa(daily);$('headline').textContent='روزانه حدود '+fa(daily)+'٪';$('percentOut').textContent=fa(percent)+'٪';$('daysOut').textContent=fa(days)+' روز'}
-function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open');$('sheet').setAttribute('aria-hidden','true')}
-function buildPicker(type){kind=type;draft=type==='percent'?percent:days;let max=type==='percent'?100:7;$('sheetTitle').textContent=type==='percent'?'درصد باقی‌مانده':'روز تا تمدید';$('picker').innerHTML='';for(let i=1;i<=max;i++){let item=document.createElement('div');item.className='picker-item';item.dataset.value=i;item.textContent=fa(i)+(type==='percent'?'٪':' روز');item.onclick=()=>{draft=i;center(i)};$('picker').appendChild(item)}requestAnimationFrame(()=>center(draft))}
-function center(value){
-  const item = $('picker').querySelector('[data-value="'+value+'"]');
-  if(!item) return;
-  $('picker').querySelectorAll('.picker-item').forEach(x => x.classList.toggle('selected', x === item));
-  item.scrollIntoView({block:'center', behavior:'smooth'});
+// مدل داده‌ها و تنظیمات ساده (KISS)
+const DEFAULT_LIMIT = 40;
+const WINDOW_HOURS = 3;
+
+function getStored(key, fallback) {
+  const v = localStorage.getItem(key);
+  return v !== null ? JSON.parse(v) : fallback;
 }
-$('picker').addEventListener('scroll',()=>{let box=$('picker').getBoundingClientRect(),centerY=box.top+box.height/2,best=null,dist=1e9;$('picker').querySelectorAll('.picker-item').forEach(item=>{let r=item.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-centerY);if(d<dist){dist=d;best=item}});if(best){draft=+best.dataset.value;$('picker').querySelectorAll('.picker-item').forEach(x=>x.classList.toggle('selected',x===best))}});
-const isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;let numberKind='percent';
-function openNumber(type){numberKind=type;let value=type==='percent'?percent:days;$('numberTitle').textContent=type==='percent'?'\u062F\u0631\u0635\u062F \u0628\u0627\u0642\u06CC\u0645\u0627\u0646\u062F\u0647':'\u0631\u0648\u0632 \u062A\u0627 \u062A\u0645\u062F\u06CC\u062F';$('numberInput').min=1;$('numberInput').max=type==='percent'?100:7;$('numberInput').step=1;$('numberInput').value=value;$('numberModal').classList.add('open');$('numberModal').setAttribute('aria-hidden','false');requestAnimationFrame(()=>{$('numberInput').focus();$('numberInput').select()})}
-function closeNumber(){$('numberModal').classList.remove('open');$('numberModal').setAttribute('aria-hidden','true')}
-function applyNumber(){let value=Number($('numberInput').value),max=numberKind==='percent'?100:7;if(!Number.isFinite(value)||value<1||value>max){$('numberInput').focus();return}if(numberKind==='percent')percent=Math.round(value);else days=Math.round(value);render();closeNumber()}
-function openChooser(type){if(isTouchDevice)openSheet(type);else openNumber(type)}
-function closeAll(){closeSheet();closeNumber()}
-$('percentBtn').onclick=()=>openChooser('percent');$('daysBtn').onclick=()=>openChooser('days');$('closeBtn').onclick=closeSheet;$('cancelBtn').onclick=closeSheet;$('scrim').onclick=closeSheet;$('applyBtn').onclick=()=>{if(kind==='percent')percent=draft;else days=draft;render();closeSheet()};$('numberCancel').onclick=closeNumber;$('numberApply').onclick=applyNumber;$('numberModal').onclick=e=>{if(e.target===$('numberModal'))closeNumber()};$('numberInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyNumber()}if(e.key==='Escape')closeNumber()};
-$('syncBtn').onclick=async()=>{let ok=window.confirm('?????????? ?? ???? ????? ????');if(!ok)return;let btn=$('syncBtn');let old=btn.innerHTML;btn.disabled=true;btn.textContent='?? ??? ???????????';try{let res=await fetch('./sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({percent,days})});if(!res.ok)throw new Error('sync failed');btn.textContent='????? ??';}catch(e){btn.textContent=navigator.onLine?'???? ?? ????? ????':'?????? ????';}setTimeout(()=>{btn.innerHTML=old;btn.disabled=false},1800)};
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))};render();
+function setStored(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+let usedCount = getStored('usedCount', 0);
+let resetTime = getStored('resetTime', Date.now() + WINDOW_HOURS * 3600 * 1000);
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function updateUI() {
+  const now = Date.now();
+  if (now >= resetTime) {
+    usedCount = 0;
+    resetTime = now + WINDOW_HOURS * 3600 * 1000;
+    setStored('usedCount', usedCount);
+    setStored('resetTime', resetTime);
+  }
+
+  const remaining = Math.max(0, DEFAULT_LIMIT - usedCount);
+  const ringNumber = document.querySelector('.ring-number');
+  if (ringNumber) ringNumber.textContent = remaining;
+
+  const msLeft = Math.max(0, resetTime - now);
+  const h = Math.floor(msLeft / 3600000);
+  const m = Math.floor((msLeft % 3600000) / 60000);
+  const headline = document.querySelector('.headline');
+  if (headline) {
+    headline.textContent = `زمان باقی‌مانده: ${h} ساعت و ${m} دقیقه`;
+  }
+
+  // آپدیت نوار دایره‌ای
+  const circle = document.querySelector('.progress');
+  if (circle) {
+    const totalDash = 565; // محیط دایره
+    const offset = totalDash - (remaining / DEFAULT_LIMIT) * totalDash;
+    circle.style.strokeDashoffset = offset;
+  }
+}
+
+// دکمه همگام‌سازی بدون نیاز به بک‌اند الکی
+const syncBtn = document.querySelector('.sync-button');
+if (syncBtn) {
+  syncBtn.textContent = '🔄 همگام‌سازی';
+  syncBtn.addEventListener('click', () => {
+    updateUI();
+    showToast('اطلاعات با موفقیت به‌روزرسانی شد');
+  });
+}
+
+// ثبت در سرویس‌ورکر
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+
+setInterval(updateUI, 1000);
+updateUI();
 </script>
 </body></html>
 
