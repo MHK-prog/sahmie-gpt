@@ -1,4 +1,4 @@
-const CACHE_NAME = "sahmie-v2";
+const CACHE_NAME = "sahmie-v2.1";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./sw.js", "./Vazirmatn-Variable.woff2", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
