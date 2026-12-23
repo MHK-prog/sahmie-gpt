@@ -1,5 +1,5 @@
-const CACHE_NAME = "sahmie-v2.1";
-const APP_SHELL = ["./", "./index.html", "./manifest.json", "./sw.js", "./Vazirmatn-Variable.woff2", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "sahmie-gpt-v3";
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./sw.js", "./main.js", "./assets/Vazirmatn-Variable.woff2", "./assets/icon-192.png", "./assets/icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
