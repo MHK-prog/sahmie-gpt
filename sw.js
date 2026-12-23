@@ -1,4 +1,4 @@
-const CACHE_NAME = "sahmie-gpt-v6";
+const CACHE_NAME = "sahmie-gpt-v7";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./sw.js", "./main.js", "./assets/Vazirmatn-Variable.woff2", "./assets/icon-192.png", "./assets/icon-512.png"];
 
 self.addEventListener("install", event => {
